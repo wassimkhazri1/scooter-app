@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import * as Location from "expo-location";
 import { locationsAPI } from "../api/client";
+import useRideReminder from "../hooks/useRideReminder";
 
 function haversine(lat1, lon1, lat2, lon2) {
   const R = 6371; // km
@@ -29,6 +30,7 @@ export default function RideScreen({ route, navigation }) {
   const [ending, setEnding] = useState(false);
   const lastPos = useRef(null);
   const subscriptionRef = useRef(null);
+  useRideReminder();
 
   useEffect(() => {
     let isMounted = true;
@@ -66,7 +68,12 @@ export default function RideScreen({ route, navigation }) {
 
     startWatching();
 
-    const timer = setInterval(() => setSeconds((s) => s + 1), 1000);
+    const debut = new Date(location.date_debut).getTime();
+    const tick = () =>
+      setSeconds(Math.max(0, Math.floor((Date.now() - debut) / 1000)));
+    tick();
+    const timer = setInterval(tick, 1000);
+    // const timer = setInterval(() => setSeconds((s) => s + 1), 1000);
 
     return () => {
       isMounted = false;
@@ -83,8 +90,25 @@ export default function RideScreen({ route, navigation }) {
       console.log("1. Début de handleEnd");
 
       // On remplace la demande GPS par des coordonnées en dur pour tester
-      const lat_fin = 36.8065;
-      const lon_fin = 10.1815;
+      // const lat_fin = 36.8065;
+      // const lon_fin = 10.1815;
+      // Position GPS, sinon position de départ du trajet
+      let coords;
+      try {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status === "granted") {
+          ({ coords } = await Location.getCurrentPositionAsync({
+            accuracy: Location.Accuracy.High,
+          }));
+        }
+      } catch (e) {
+        console.warn("GPS indisponible :", e.message);
+      }
+
+      // TEST uniquement : remplace le GPS (à supprimer ensuite)
+      //coords = { latitude: 36.81, longitude: 10.19 };
+      const lat_fin = coords?.latitude ?? Number(location.latitude_debut);
+      const lon_fin = coords?.longitude ?? Number(location.longitude_debut);
 
       console.log("2. ID Réservation :", location.id_reservation);
 

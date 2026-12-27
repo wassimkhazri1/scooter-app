@@ -7,14 +7,35 @@ import {
   TouchableOpacity,
   Alert,
   ActivityIndicator,
+  Platform,
 } from "react-native";
 import * as Location from "expo-location";
 import { reservationsAPI, locationsAPI } from "../api/client";
+import QRScanner from "../components/QRScanner";
 
 export default function ReservationScreen({ route, navigation }) {
   const { scooter } = route.params;
   const [loading, setLoading] = useState(false);
   const [user, setUser] = useState(null);
+  const [scanning, setScanning] = useState(false);
+
+  // On ne réserve que si le QR code correspond à la trottinette choisie
+  const handleScan = (code) => {
+    setScanning(false);
+    if (code.trim() === scooter.numero_serie) {
+      handleReserve();
+      return;
+    }
+    const message = `Vous avez scanné "${code}", mais vous avez choisi ${scooter.numero_serie}. Choisissez sur la carte la trottinette qui est devant vous.`;
+    if (Platform.OS === "web") {
+      window.alert(message);
+      navigation.popToTop();
+    } else {
+      Alert.alert("Mauvaise trottinette", message, [
+        { text: "Retour à la carte", onPress: () => navigation.popToTop() },
+      ]);
+    }
+  };
   useEffect(() => {
     (async () => {
       const storedToken = await AsyncStorage.getItem("token");
@@ -106,7 +127,7 @@ export default function ReservationScreen({ route, navigation }) {
 
       <TouchableOpacity
         style={styles.btn}
-        onPress={handleReserve}
+        onPress={() => setScanning(true)}
         disabled={loading}
       >
         {loading ? (
@@ -115,6 +136,10 @@ export default function ReservationScreen({ route, navigation }) {
           <Text style={styles.btnText}>Réserver & Démarrer</Text>
         )}
       </TouchableOpacity>
+
+      {scanning && (
+        <QRScanner onScan={handleScan} onClose={() => setScanning(false)} />
+      )}
     </View>
   );
 }
