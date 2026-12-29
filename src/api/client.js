@@ -2,7 +2,7 @@ import axios from "axios";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 //const API_URL = "http://localhost:3000"; // ⚠️ Remplace par ton IP
-const API_URL = "http://192.168.8.100:3000";
+const API_URL = "http://192.168.8.101:3000";
 const client = axios.create({
   baseURL: API_URL,
   timeout: 10000,

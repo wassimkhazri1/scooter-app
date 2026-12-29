@@ -8,6 +8,7 @@ import {
   Alert,
   ScrollView,
   ActivityIndicator,
+  Platform,
 } from "react-native";
 import { useAuth } from "../context/AuthContext";
 
@@ -24,17 +25,30 @@ export default function RegisterScreen({ navigation }) {
 
   const update = (k, v) => setForm({ ...form, [k]: v });
 
+  // Alert.alert n'affiche rien sur le web
+  const erreur = (message) =>
+    Platform.OS === "web"
+      ? window.alert(message)
+      : Alert.alert("Erreur", message);
+
   const handleRegister = async () => {
-    if (Object.values(form).some((v) => !v))
-      return Alert.alert("Erreur", "Tous les champs sont requis");
-    if (form.telephone.length !== 8)
-      return Alert.alert("Erreur", "Téléphone = 8 chiffres");
+    const data = {
+      ...form,
+      email: form.email.trim().toLowerCase(),
+      telephone: form.telephone.trim(),
+    };
+    if (Object.values(data).some((v) => !v))
+      return erreur("Tous les champs sont requis");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email))
+      return erreur("Adresse email invalide");
+    if (!/^\d{8}$/.test(data.telephone))
+      return erreur("Téléphone = 8 chiffres");
 
     setLoading(true);
     try {
-      await register({ ...form, role: "client" });
+      await register(data);
     } catch (e) {
-      Alert.alert("Erreur", e.response?.data?.message || "Échec inscription");
+      erreur(e.response?.data?.error || "Échec inscription");
     } finally {
       setLoading(false);
     }
